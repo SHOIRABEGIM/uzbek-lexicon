@@ -1,4 +1,4 @@
-import type { SiteLang } from "../components/LanguageSwitcher";
+import type { SiteLang } from "../LanguageSwitcher";
 
 export const UI_TEXT: Record<
   SiteLang,
