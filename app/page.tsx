@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import LanguageSwitcher, { type SiteLang } from "./components/LanguageSwitcher";
+import { UI_TEXT } from "./lib/i18n";
 
 type Word = {
   id: number;
@@ -16,6 +18,8 @@ type Word = {
   created_at: string;
   updated_at: string;
 };
+
+const LANG_STORAGE_KEY = "lingvolex_site_lang";
 
 const emptyForm = {
   word: "",
@@ -83,6 +87,7 @@ function getSearchTerms(rawQuery: string): string[] {
 }
 
 export default function Home() {
+  const [siteLang, setSiteLang] = useState<SiteLang>("uz");
   const [words, setWords] = useState<Word[]>([]);
   const [form, setForm] = useState(emptyForm);
   const [search, setSearch] = useState("");
@@ -94,6 +99,22 @@ export default function Home() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  const t = UI_TEXT[siteLang];
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem(LANG_STORAGE_KEY) as SiteLang | null;
+    if (saved && ["uz", "kaa", "en", "ru"].includes(saved)) {
+      setSiteLang(saved);
+      document.documentElement.lang = saved === "kaa" ? "kaa" : saved;
+    }
+  }, []);
+
+  function handleSiteLangChange(nextLang: SiteLang) {
+    setSiteLang(nextLang);
+    window.localStorage.setItem(LANG_STORAGE_KEY, nextLang);
+    document.documentElement.lang = nextLang === "kaa" ? "kaa" : nextLang;
+  }
+
   async function loadWords() {
     setLoading(true);
     setError("");
@@ -104,7 +125,7 @@ export default function Home() {
       .order("id", { ascending: false });
 
     if (error) {
-      setError("Yuklashda xatolik: " + error.message);
+      setError(t.loadErrorPrefix + error.message);
     } else {
       setWords((data ?? []) as Word[]);
     }
@@ -142,7 +163,7 @@ export default function Home() {
         : await supabase.from("dictionary_entries").insert(payload);
 
     if (result.error) {
-      setError("Saqlashda xatolik: " + result.error.message);
+      setError(t.saveErrorPrefix + result.error.message);
     } else {
       setForm(emptyForm);
       setEditingId(null);
@@ -170,7 +191,7 @@ export default function Home() {
   }
 
   async function deleteWord(id: number) {
-    if (!window.confirm("Ushbu birlikni o‘chirmoqchimisiz?")) return;
+    if (!window.confirm(t.deleteConfirm)) return;
 
     setError("");
 
@@ -180,7 +201,7 @@ export default function Home() {
       .eq("id", id);
 
     if (error) {
-      setError("O‘chirishda xatolik: " + error.message);
+      setError(t.deleteErrorPrefix + error.message);
     } else {
       await loadWords();
     }
@@ -212,17 +233,22 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
       <header className="bg-[#142541] text-white shadow-lg">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5">
           <div>
             <h1 className="text-2xl font-bold tracking-wider">
-              LINGVO<span className="text-teal-400">LEX</span>
+              {t.siteTitle}
+              <span className="text-teal-400">LEX</span>
             </h1>
             <p className="mt-1 text-xs text-slate-300">
-              Elektron lingvistik lug‘at
+              {t.subtitle}
             </p>
           </div>
-          <div className="hidden text-sm text-slate-300 sm:block">
-            O‘zbek va qoraqalpoq tillari
+
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="hidden text-sm text-slate-300 lg:inline">
+              {t.topBannerLangs}
+            </span>
+            <LanguageSwitcher value={siteLang} onChange={handleSiteLangChange} />
           </div>
         </div>
       </header>
@@ -230,26 +256,25 @@ export default function Home() {
       <main className="mx-auto max-w-7xl px-5 py-10">
         <section className="rounded-2xl bg-gradient-to-r from-[#18365d] to-[#24747b] px-8 py-14 text-white shadow-md">
           <p className="mb-4 text-sm font-semibold tracking-[3px] text-teal-300">
-            ILMIY-LINGVISTIK LOYIHA
+            {t.badge}
           </p>
           <h2 className="text-3xl font-bold sm:text-4xl">
-            Haqoratli birliklar bazasi
+            {t.heading}
           </h2>
           <p className="mt-5 max-w-2xl leading-7 text-slate-200">
-            O‘zbek va qoraqalpoq tillaridagi haqoratli birliklarning
-            ilmiy izohi, semantik xususiyatlari va mavzuviy tasnifi.
+            {t.description}
           </p>
         </section>
 
         <section className="mt-8 grid gap-5 sm:grid-cols-3">
           {[
-            { title: "Jami birliklar", value: words.length },
+            { title: t.totalUnits, value: words.length },
             {
-              title: "O‘zbek tili",
+              title: t.uzbekLang,
               value: words.filter((w) => w.language === "O‘zbek").length,
             },
             {
-              title: "Qoraqalpoq tili",
+              title: t.karakalpakLang,
               value: words.filter((w) => w.language === "Qoraqalpoq").length,
             },
           ].map((item) => (
@@ -265,9 +290,9 @@ export default function Home() {
         <section className="mt-8 rounded-2xl bg-white p-6 shadow-sm sm:p-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
-              <h2 className="text-2xl font-bold">Elektron lug‘at</h2>
+              <h2 className="text-2xl font-bold">{t.dictionaryTitle}</h2>
               <p className="mt-2 text-sm text-slate-500">
-                Lug‘aviy birliklarni qidirish va tasniflash
+                {t.dictionarySubtitle}
               </p>
             </div>
 
@@ -279,7 +304,7 @@ export default function Home() {
               }}
               className="rounded-lg bg-teal-700 px-5 py-3 font-medium text-white hover:bg-teal-800"
             >
-              + Yangi birlik
+              {t.addUnit}
             </button>
           </div>
 
@@ -292,10 +317,10 @@ export default function Home() {
           {showForm && (
             <form onSubmit={saveWord} className="mt-7 grid gap-4 rounded-xl bg-slate-50 p-5 sm:grid-cols-2">
               <h3 className="text-lg font-bold sm:col-span-2">
-                {editingId !== null ? "Birlikni tahrirlash" : "Yangi birlik kiritish"}
+                {editingId !== null ? t.formEditTitle : t.formAddTitle}
               </h3>
 
-              <input required placeholder="Lug‘aviy birlik" value={form.word}
+              <input required placeholder={t.wordPlaceholder} value={form.word}
                 onChange={(e) => setForm({ ...form, word: e.target.value })}
                 className="rounded-lg border p-3" />
 
@@ -306,7 +331,7 @@ export default function Home() {
                 <option>Qoraqalpoq</option>
               </select>
 
-              <textarea required placeholder="Ilmiy izoh" value={form.definition}
+              <textarea required placeholder={t.definitionPlaceholder} value={form.definition}
                 onChange={(e) => setForm({ ...form, definition: e.target.value })}
                 className="min-h-28 rounded-lg border p-3 sm:col-span-2" />
 
@@ -333,25 +358,25 @@ export default function Home() {
                 <option>Vulgar</option>
               </select>
 
-              <textarea placeholder="Misol" value={form.example}
+              <textarea placeholder={t.examplePlaceholder} value={form.example}
                 onChange={(e) => setForm({ ...form, example: e.target.value })}
                 className="min-h-24 rounded-lg border p-3" />
 
-              <textarea placeholder="Manba" value={form.source}
+              <textarea placeholder={t.sourcePlaceholder} value={form.source}
                 onChange={(e) => setForm({ ...form, source: e.target.value })}
                 className="min-h-24 rounded-lg border p-3" />
 
               <div className="flex gap-3 sm:col-span-2">
                 <button disabled={saving} type="submit"
                   className="rounded-lg bg-teal-700 px-6 py-3 text-white disabled:opacity-50">
-                  {saving ? "Saqlanmoqda..." : "Saqlash"}
+                  {saving ? t.savingButton : t.saveButton}
                 </button>
                 <button type="button" onClick={() => {
                   setShowForm(false);
                   setEditingId(null);
                   setForm(emptyForm);
                 }} className="rounded-lg border px-6 py-3">
-                  Bekor qilish
+                  {t.cancelButton}
                 </button>
               </div>
             </form>
@@ -359,19 +384,19 @@ export default function Home() {
 
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             <input value={search} onChange={(e) => setSearch(e.target.value)}
-              placeholder="So‘z, izoh yoki misol bo‘yicha qidirish..."
+              placeholder={t.searchPlaceholder}
               className="rounded-lg border p-3" />
 
             <select value={language} onChange={(e) => setLanguage(e.target.value)}
               className="rounded-lg border p-3">
-              <option>Barchasi</option>
-              <option>O‘zbek</option>
-              <option>Qoraqalpoq</option>
+              <option value="Barchasi">{t.allOption}</option>
+              <option value="O‘zbek">O‘zbek</option>
+              <option value="Qoraqalpoq">Qoraqalpoq</option>
             </select>
 
             <select value={category} onChange={(e) => setCategory(e.target.value)}
               className="rounded-lg border p-3">
-              <option>Barchasi</option>
+              <option value="Barchasi">{t.allOption}</option>
               {categories.map((item) => <option key={item}>{item}</option>)}
             </select>
           </div>
@@ -380,14 +405,14 @@ export default function Home() {
             <table className="w-full min-w-[1000px] text-left text-sm">
               <thead className="bg-slate-100 text-slate-600">
                 <tr>
-                  {["Birlik", "Til", "Ilmiy izoh", "Mavzu", "Daraja", "Uslub", "Misol", "Manba", "Amallar"].map((heading) => (
+                  {t.tableHeaders.map((heading) => (
                     <th key={heading} className="px-4 py-4">{heading}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan={9} className="py-12 text-center">Lug‘at yuklanmoqda...</td></tr>
+                  <tr><td colSpan={9} className="py-12 text-center">{t.loadingText}</td></tr>
                 ) : filteredWords.map((item) => (
                   <tr key={item.id} className="border-b hover:bg-slate-50">
                     <td className="px-4 py-4 font-bold">{item.word}</td>
@@ -401,9 +426,9 @@ export default function Home() {
                     <td className="px-4 py-4">
                       <div className="flex gap-2">
                         <button onClick={() => editWord(item)}
-                          className="rounded bg-blue-50 px-3 py-2 text-blue-700">Tahrir</button>
+                          className="rounded bg-blue-50 px-3 py-2 text-blue-700">{t.editButton}</button>
                         <button onClick={() => deleteWord(item.id)}
-                          className="rounded bg-red-50 px-3 py-2 text-red-700">O‘chirish</button>
+                          className="rounded bg-red-50 px-3 py-2 text-red-700">{t.deleteButton}</button>
                       </div>
                     </td>
                   </tr>
@@ -413,19 +438,19 @@ export default function Home() {
 
             {!loading && filteredWords.length === 0 && (
               <p className="py-12 text-center text-slate-500">
-                Hech qanday birlik topilmadi.
+                {t.emptyText}
               </p>
             )}
           </div>
 
           <p className="mt-5 text-sm text-slate-500">
-            Jami topilgan birliklar: {filteredWords.length}
+            {t.foundCountLabel}: {filteredWords.length}
           </p>
         </section>
 
         <footer className="py-10 text-center text-sm text-slate-500">
-          O‘zbek va qoraqalpoq tillari elektron lingvistik lug‘ati
-          <br />© 2026
+          {t.footerLine1}
+          <br />{t.footerCopyright}
         </footer>
       </main>
     </div>
