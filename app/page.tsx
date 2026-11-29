@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import LanguageSwitcher, { type SiteLang } from "./components/LanguageSwitcher";
+import LanguageSwitcher, { type SiteLang } from "./LanguageSwitcher";
 import { UI_TEXT } from "./lib/i18n";
 
 type Word = {
