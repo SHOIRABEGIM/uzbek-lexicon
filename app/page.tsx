@@ -23,11 +23,11 @@ const LANG_STORAGE_KEY = "lingvolex_site_lang";
 
 const emptyForm = {
   word: "",
-  language: "O‘zbek",
+  language: "Özbek",
   definition: "",
   category: "Aqliy qobiliyat",
-  severity: "O‘rta",
-  style: "Qo‘pol",
+  severity: "Örta",
+  style: "Qöpol",
   example: "",
   source: "",
 };
@@ -35,31 +35,34 @@ const emptyForm = {
 const categories = [
   "Aqliy qobiliyat",
   "Axloq",
-  "Tashqi ko‘rinish",
+  "Taşqi köriniş",
   "Xulq-atvor",
   "Ijtimoiy munosabat",
-  "Boshqa",
+  "Boşqa",
 ];
 
 const SPECIAL_CHARS = ["ö", "ğ", "ş", "ç", "ń", "á", "ú", "ı"];
 
-// O'zbek va qoraqalpoq qo'shimchalari (takrorlanmas, uzunidan qisqasiga tartiblangan)
+// O'zbek va qoraqalpoq qo'shimchalari (yangi alifboga moslashtirilgan, uzunidan qisqasiga tartiblangan)
 const SUFFIXES = [
   "adigan",
   "ydigan",
   "lashtir",
   "chilik",
+  "çilik",
   "lantir",
   "lendir",
   "larcha",
+  "şunos",
+  "shunos",
+  "parvar",
+  "sevar",
   "ovlon",
   "maqta",
   "mekte",
   "guncha",
+  "ğich",
   "g‘ich",
-  "shunos",
-  "parvar",
-  "sevar",
   "tacha",
   "imiz",
   "ımız",
@@ -74,7 +77,9 @@ const SUFFIXES = [
   "yapti",
   "simon",
   "sifat",
+  "ğina",
   "g‘ina",
+  "ğoy",
   "g‘oy",
   "ıńız",
   "ińiz",
@@ -87,13 +92,19 @@ const SUFFIXES = [
   "tiń",
   "ning",
   "lash",
+  "laş",
   "lant",
   "mand",
   "uvchi",
+  "uvçi",
   "vchi",
+  "vçi",
   "gach",
+  "gaç",
   "kach",
+  "kaç",
   "qach",
+  "qaç",
   "kina",
   "qina",
   "raq",
@@ -104,12 +115,15 @@ const SUFFIXES = [
   "day",
   "dek",
   "cha",
+  "ça",
   "lab",
   "ov",
   "ala",
   "ta",
   "inchi",
+  "inçi",
   "nchi",
+  "nçi",
   "lar",
   "ler",
   "man",
@@ -134,6 +148,7 @@ const SUFFIXES = [
   "tı",
   "ti",
   "mish",
+  "miş",
   "dir",
   "tir",
   "giz",
@@ -168,8 +183,11 @@ const SUFFIXES = [
   "sız",
   "siz",
   "shı",
+  "şı",
   "shi",
+  "şi",
   "chi",
+  "çi",
   "las",
   "les",
   "la",
@@ -191,7 +209,9 @@ const SUFFIXES = [
   "ki",
   "qi",
   "sha",
+  "şa",
   "she",
+  "şe",
   "ǵan",
   "ǵay",
   "gey",
@@ -201,6 +221,7 @@ const SUFFIXES = [
   "ip",
   "ib",
   "ish",
+  "iş",
   "uv",
   "kor",
   "gar",
@@ -208,7 +229,9 @@ const SUFFIXES = [
   "bop",
   "dor",
   "chan",
+  "çan",
   "chil",
+  "çil",
   "sa",
   "se",
   "ku",
@@ -236,14 +259,37 @@ const SUFFIXES = [
   "yu",
 ];
 
+function toNewUzbekAlphabet(value: string): string {
+  return value
+    .replace(/Sh/g, "Ş")
+    .replace(/sh/g, "ş")
+    .replace(/Ch/g, "Ç")
+    .replace(/ch/g, "ç")
+    .replace(/O['’ʻ`‘]?/g, "Ö")
+    .replace(/o['’ʻ`‘]?/g, "ö")
+    .replace(/G['’ʻ`‘]?/g, "Ğ")
+    .replace(/g['’ʻ`‘]?/g, "ğ");
+}
+
+function isUzbekLanguage(language: string): boolean {
+  const norm = language.toLocaleLowerCase().trim();
+  return norm === "özbek" || norm === "o‘zbek" || norm === "o'zbek" || norm === "o’zbek";
+}
+
+function formatUzbekField(language: string, value: string): string {
+  return isUzbekLanguage(language) ? toNewUzbekAlphabet(value) : value;
+}
+
 function normalizeText(value: string): string {
   return value
     .toLocaleLowerCase()
-    .replace(/['’ʻ`]/g, "‘")
-    .replace(/[öo‘]/g, "o‘")
-    .replace(/[ğg‘]/g, "g‘")
-    .replace(/[ş]/g, "sh")
-    .replace(/[ç]/g, "ch")
+    .replace(/o['’ʻ`]?‘/g, "ö")
+    .replace(/o['’ʻ`]/g, "ö")
+    .replace(/g['’ʻ`]?‘/g, "ğ")
+    .replace(/g['’ʻ`]/g, "ğ")
+    .replace(/sh/g, "ş")
+    .replace(/ch/g, "ç")
+    .replace(/['’ʻ`]/g, "")
     .replace(/[.,!?;:()"«»—–-]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -272,23 +318,25 @@ function getSearchTerms(rawQuery: string): string[] {
 }
 
 function getSeverityBadge(severity: string): string {
-  if (severity === "Kuchli") {
+  const norm = toNewUzbekAlphabet(severity);
+  if (norm === "Kuçli" || norm === "Kuchli") {
     return "bg-rose-50 text-rose-700 ring-1 ring-rose-200";
   }
-  if (severity === "Yengil") {
+  if (norm === "Yengil") {
     return "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200";
   }
   return "bg-amber-50 text-amber-800 ring-1 ring-amber-200";
 }
 
 function getStyleBadge(style: string): string {
-  if (style === "Vulgar") {
+  const norm = toNewUzbekAlphabet(style);
+  if (norm === "Vulgar") {
     return "bg-purple-50 text-purple-700 ring-1 ring-purple-200";
   }
-  if (style === "Kinoyali") {
+  if (norm === "Kinoyali") {
     return "bg-sky-50 text-sky-700 ring-1 ring-sky-200";
   }
-  if (style === "Kamsituvchi") {
+  if (norm === "Kamsituvçi" || norm === "Kamsituvchi") {
     return "bg-orange-50 text-orange-700 ring-1 ring-orange-200";
   }
   return "bg-slate-100 text-slate-700 ring-1 ring-slate-200";
@@ -361,15 +409,21 @@ export default function Home() {
     setSaving(true);
     setError("");
 
+    const normalizedLang = isUzbekLanguage(form.language) ? "Özbek" : form.language;
+
     const payload = {
-      word: form.word.trim(),
-      language: form.language,
-      definition: form.definition.trim(),
-      category: form.category,
-      severity: form.severity,
-      style: form.style,
-      example: form.example.trim() || null,
-      source: form.source.trim() || null,
+      word: formatUzbekField(normalizedLang, form.word.trim()),
+      language: normalizedLang,
+      definition: formatUzbekField(normalizedLang, form.definition.trim()),
+      category: toNewUzbekAlphabet(form.category),
+      severity: toNewUzbekAlphabet(form.severity),
+      style: toNewUzbekAlphabet(form.style),
+      example: form.example.trim()
+        ? formatUzbekField(normalizedLang, form.example.trim())
+        : null,
+      source: form.source.trim()
+        ? formatUzbekField(normalizedLang, form.source.trim())
+        : null,
       updated_at: new Date().toISOString(),
     };
 
@@ -391,15 +445,17 @@ export default function Home() {
   }
 
   function editWord(item: Word) {
+    const normalizedLang = isUzbekLanguage(item.language) ? "Özbek" : item.language;
+
     setForm({
-      word: item.word,
-      language: item.language,
-      definition: item.definition,
-      category: item.category,
-      severity: item.severity,
-      style: item.style,
-      example: item.example ?? "",
-      source: item.source ?? "",
+      word: formatUzbekField(normalizedLang, item.word),
+      language: normalizedLang,
+      definition: formatUzbekField(normalizedLang, item.definition),
+      category: toNewUzbekAlphabet(item.category),
+      severity: toNewUzbekAlphabet(item.severity),
+      style: toNewUzbekAlphabet(item.style),
+      example: item.example ? formatUzbekField(normalizedLang, item.example) : "",
+      source: item.source ? formatUzbekField(normalizedLang, item.source) : "",
     });
 
     setEditingId(item.id);
@@ -440,11 +496,17 @@ export default function Home() {
           exNorm.includes(term)
       );
 
-    return (
-      matchesSearch &&
-      (language === "Barchasi" || item.language === language) &&
-      (category === "Barchasi" || item.category === category)
-    );
+    const matchesLang =
+      language === "Barchasi" ||
+      (language === "Özbek"
+        ? isUzbekLanguage(item.language)
+        : item.language === language);
+
+    const matchesCategory =
+      category === "Barchasi" ||
+      toNewUzbekAlphabet(item.category) === toNewUzbekAlphabet(category);
+
+    return matchesSearch && matchesLang && matchesCategory;
   });
 
   const hasActiveFilters =
@@ -459,7 +521,7 @@ export default function Home() {
     },
     {
       title: t.uzbekLang,
-      value: words.filter((w) => w.language === "O‘zbek").length,
+      value: words.filter((w) => isUzbekLanguage(w.language)).length,
       accent: "border-l-4 border-l-sky-600",
       numColor: "text-sky-700",
     },
@@ -587,8 +649,8 @@ export default function Home() {
                 onChange={(e) => setForm({ ...form, language: e.target.value })}
                 className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
               >
-                <option>O‘zbek</option>
-                <option>Qoraqalpoq</option>
+                <option value="Özbek">Özbek</option>
+                <option value="Qoraqalpoq">Qoraqalpoq</option>
               </select>
 
               <textarea
@@ -605,7 +667,9 @@ export default function Home() {
                 className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
               >
                 {categories.map((item) => (
-                  <option key={item}>{item}</option>
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
                 ))}
               </select>
 
@@ -615,9 +679,9 @@ export default function Home() {
                   onChange={(e) => setForm({ ...form, severity: e.target.value })}
                   className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
                 >
-                  <option>Yengil</option>
-                  <option>O‘rta</option>
-                  <option>Kuchli</option>
+                  <option value="Yengil">Yengil</option>
+                  <option value="Örta">Örta</option>
+                  <option value="Kuçli">Kuçli</option>
                 </select>
 
                 <select
@@ -625,10 +689,10 @@ export default function Home() {
                   onChange={(e) => setForm({ ...form, style: e.target.value })}
                   className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
                 >
-                  <option>Qo‘pol</option>
-                  <option>Kamsituvchi</option>
-                  <option>Kinoyali</option>
-                  <option>Vulgar</option>
+                  <option value="Qöpol">Qöpol</option>
+                  <option value="Kamsituvçi">Kamsituvçi</option>
+                  <option value="Kinoyali">Kinoyali</option>
+                  <option value="Vulgar">Vulgar</option>
                 </select>
               </div>
 
@@ -697,7 +761,7 @@ export default function Home() {
                 className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15 md:col-span-3"
               >
                 <option value="Barchasi">{t.allOption}</option>
-                <option value="O‘zbek">O‘zbek</option>
+                <option value="Özbek">Özbek</option>
                 <option value="Qoraqalpoq">Qoraqalpoq</option>
               </select>
 
@@ -709,7 +773,9 @@ export default function Home() {
               >
                 <option value="Barchasi">{t.allOption}</option>
                 {categories.map((item) => (
-                  <option key={item}>{item}</option>
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
                 ))}
               </select>
             </div>
@@ -763,67 +829,84 @@ export default function Home() {
                     </td>
                   </tr>
                 ) : (
-                  filteredWords.map((item) => (
-                    <tr
-                      key={item.id}
-                      className="align-top transition hover:bg-slate-50/90"
-                    >
-                      <td className="px-4 py-3.5 font-semibold text-slate-900">
-                        {item.word}
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap text-slate-700">
-                        {item.language}
-                      </td>
-                      <td className="max-w-sm px-4 py-3.5 leading-6 text-slate-700">
-                        {item.definition}
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap text-slate-700">
-                        {item.category}
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${getSeverityBadge(
-                            item.severity
-                          )}`}
-                        >
-                          {item.severity}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${getStyleBadge(
-                            item.style
-                          )}`}
-                        >
-                          {item.style}
-                        </span>
-                      </td>
-                      <td className="max-w-xs px-4 py-3.5 text-slate-600">
-                        {item.example ? item.example : <span className="text-slate-300">—</span>}
-                      </td>
-                      <td className="max-w-xs px-4 py-3.5 text-slate-600">
-                        {item.source ? item.source : <span className="text-slate-300">—</span>}
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => editWord(item)}
-                            className="rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-1.5 text-xs font-medium text-blue-700 transition hover:bg-blue-100"
+                  filteredWords.map((item) => {
+                    const displayLang = isUzbekLanguage(item.language)
+                      ? "Özbek"
+                      : item.language;
+                    const displayCategory = toNewUzbekAlphabet(item.category);
+                    const displaySeverity = toNewUzbekAlphabet(item.severity);
+                    const displayStyle = toNewUzbekAlphabet(item.style);
+
+                    return (
+                      <tr
+                        key={item.id}
+                        className="align-top transition hover:bg-slate-50/90"
+                      >
+                        <td className="px-4 py-3.5 font-semibold text-slate-900">
+                          {formatUzbekField(item.language, item.word)}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap text-slate-700">
+                          {displayLang}
+                        </td>
+                        <td className="max-w-sm px-4 py-3.5 leading-6 text-slate-700">
+                          {formatUzbekField(item.language, item.definition)}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap text-slate-700">
+                          {displayCategory}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${getSeverityBadge(
+                              displaySeverity
+                            )}`}
                           >
-                            {t.editButton}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => deleteWord(item.id)}
-                            className="rounded-lg border border-red-200 bg-red-50/70 px-3 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-100"
+                            {displaySeverity}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${getStyleBadge(
+                              displayStyle
+                            )}`}
                           >
-                            {t.deleteButton}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
+                            {displayStyle}
+                          </span>
+                        </td>
+                        <td className="max-w-xs px-4 py-3.5 text-slate-600">
+                          {item.example ? (
+                            formatUzbekField(item.language, item.example)
+                          ) : (
+                            <span className="text-slate-300">—</span>
+                          )}
+                        </td>
+                        <td className="max-w-xs px-4 py-3.5 text-slate-600">
+                          {item.source ? (
+                            formatUzbekField(item.language, item.source)
+                          ) : (
+                            <span className="text-slate-300">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => editWord(item)}
+                              className="rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-1.5 text-xs font-medium text-blue-700 transition hover:bg-blue-100"
+                            >
+                              {t.editButton}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteWord(item.id)}
+                              className="rounded-lg border border-red-200 bg-red-50/70 px-3 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-100"
+                            >
+                              {t.deleteButton}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
